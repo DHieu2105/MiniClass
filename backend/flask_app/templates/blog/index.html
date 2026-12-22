@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}Bài viết{% endblock %}
+
+{% block content %}
+
+<h1>Danh sách bài viết</h1>
+
+<form method="get" action="{{ url_for('blog.index') }}">
+    <label for="keyword">Tìm bài viết</label>
+    <input type="search" id="keyword" name="keyword" value="{{ keyword }}"
+           placeholder="Tiêu đề hoặc nội dung">
+    <button type="submit">Tìm kiếm</button>
+</form>
+
+{% if g.user %}
+    <a class="btn" href="{{ url_for('blog.create') }}">
+        + Tạo bài viết
+    </a>
+{% endif %}
+
+<br><br>
+
+{% for post in posts %}
+
+<div class="card">
+
+    <h2>{{ post.title }}</h2>
+
+    <small>
+        Tác giả: {{ post.username or 'Tài khoản đã xóa' }}
+        |
+        {{ post.created_at }}
+    </small>
+
+    <p style="white-space: pre-wrap;">{{ post.content }}</p>
+
+    {% if g.user and (g.user.role == 'admin' or g.user.id == post.author_id) %}
+
+        <a class="btn"
+           href="{{ url_for('blog.update', post_id=post.id) }}">
+            Chỉnh sửa
+        </a>
+
+        <form method="POST"
+              action="{{ url_for('blog.delete', post_id=post.id) }}"
+              style="display: inline;">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button class="danger" type="submit">
+                Xóa
+            </button>
+
+        </form>
+
+    {% endif %}
+
+</div>
+
+{% else %}
+
+{% if keyword %}
+    <p>Không tìm thấy bài viết phù hợp.</p>
+{% else %}
+    <p>Chưa có bài viết nào.</p>
+{% endif %}
+
+{% endfor %}
+
+{% endblock %}

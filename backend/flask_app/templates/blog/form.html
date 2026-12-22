@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý bài viết{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    {% if post %}
+        <h2>Chỉnh sửa bài viết</h2>
+    {% else %}
+        <h2>Tạo bài viết</h2>
+    {% endif %}
+
+    <form method="POST">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <label>Tiêu đề</label>
+
+        <input type="text"
+               name="title"
+               maxlength="255"
+               value="{{ request.form.get('title', post.title if post else '') }}"
+               required>
+
+        <label>Nội dung</label>
+
+        <textarea name="content" rows="8"
+                  required>{{ request.form.get('content', post.content if post else '') }}</textarea>
+
+        <button type="submit">Lưu bài viết</button>
+
+        <a href="{{ url_for('blog.index') }}">
+            Quay lại
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

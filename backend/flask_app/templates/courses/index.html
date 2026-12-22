@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}
+Danh sách môn học
+{% endblock %}
+
+{% block content %}
+
+    <h1>Danh sách môn học</h1>
+
+    <p>Tổng số môn học: {{ courses | length }}</p>
+
+    <table border="1" cellpadding="10">
+
+        <thead>
+            <tr>
+                <th>STT</th>
+                <th>Mã Môn</th>
+                <th>Tên Môn</th>
+                <th>Tín chỉ</th>
+                <th>Học phí</th>
+                <th>Mức học phí</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for course in courses %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ course.course_code }}</td>
+                <td>{{ course.course_name }}</td>
+                <td>{{ course.credits }}</td>
+                <td>
+                    {% if course.tuition is not none %}
+                        {{ "{:,.0f}".format(course.tuition) }} VNĐ
+                    {% else %}
+                        Chưa cập nhật
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if course.tuition is none %}
+                        Chưa có học phí
+                    {% elif course.tuition >= 2000000 %}
+                        Cao
+                    {% else %}
+                        Thấp
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="6">Không có môn học</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+{% endblock %}

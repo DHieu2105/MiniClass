@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}
+Trang chủ
+{% endblock %}
+
+{% block content %}
+    <h1>Trang chủ</h1>
+
+
+    <table border="1" cellpadding="10">
+    <thead>
+            <tr>
+                <th>Tổng Sinh Viên</th>
+                <th>Tổng Môn Học</th>
+                <th>Lượt Đăng Ký</th>
+                <th>Tổng Bài Đăng</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <td>{{ stats.total_students }}</td>
+                <td>{{ stats.total_courses }}</td>
+                <td>{{ stats.total_enrollments }}</td>
+                <td>{{ stats.total_posts }}</td>
+            </tr>
+        </tbody>
+
+    </table>
+
+{% endblock %}

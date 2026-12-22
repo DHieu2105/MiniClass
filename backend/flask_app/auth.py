@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify, session, g
 from werkzeug.security import generate_password_hash, check_password_hash
+from flask import render_template, redirect, url_for, flash
 from psycopg.errors import UniqueViolation
 from functools import wraps
 from . import db
@@ -78,13 +79,17 @@ def login():
 
     with conn.cursor() as cur:
         cur.execute("""
-            SELECT id, username, password_hash
+            SELECT id, username, password_hash, is_active
             FROM users
             WHERE username = %s
-        """, (username.strip(),))
+        """, (username,))
         user = cur.fetchone()
 
-    if user is None or not check_password_hash(user["password_hash"], password):
+    if (
+        user is None
+        or not user["is_active"]
+        or not check_password_hash(user["password_hash"], password)
+    ):
         return jsonify({"message": "Invalid username or password"}), 401
 
 
@@ -137,3 +142,129 @@ def login_required(view):
 @login_required
 def me():
     return jsonify(g.user)
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+
+        if g.user is None:
+            return jsonify({
+                "message": "Login required"
+            }), 401
+
+        if g.user["role"] != "admin":
+            return jsonify({
+                "message": "Admin access required"
+            }), 403
+
+        return view(*args, **kwargs)
+
+    return wrapped_view
+
+@bp.route("/users")
+@admin_required
+def get_users():
+    conn = db.get_db()
+
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT id, username, email, role, is_active
+            FROM users
+            ORDER BY id
+        """)
+        users = cur.fetchall()
+
+    return jsonify(users)
+
+
+@bp.route("/web/register", methods=["GET", "POST"])
+def web_register():
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not username or not email or not password:
+            flash("Vui lòng nhập đầy đủ thông tin", "error")
+
+        elif len(username) > 50 or len(email) > 255:
+            flash("Thông tin vượt quá độ dài cho phép", "error")
+
+        elif len(password) < 8:
+            flash("Mật khẩu phải có ít nhất 8 ký tự", "error")
+
+        else:
+            conn = db.get_db()
+
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("""
+                        INSERT INTO users
+                            (username, email, password_hash)
+                        VALUES (%s, %s, %s)
+                    """, (
+                        username,
+                        email,
+                        generate_password_hash(password)
+                    ))
+
+                conn.commit()
+
+                flash("Đăng ký thành công", "success")
+
+                return redirect(url_for("auth.web_login"))
+
+            except UniqueViolation:
+                conn.rollback()
+                flash("Tài khoản hoặc email đã tồn tại", "error")
+
+    return render_template("auth/register.html")
+
+
+@bp.route("/web/login", methods=["GET", "POST"])
+def web_login():
+
+    if request.method == "POST":
+
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        conn = db.get_db()
+
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT id, username, password_hash, is_active
+                FROM users
+                WHERE username = %s
+            """, (username,))
+
+            user = cur.fetchone()
+
+        if (
+            user is None
+            or not user["is_active"]
+            or not check_password_hash(user["password_hash"], password)
+        ):
+            flash("Sai tài khoản hoặc mật khẩu", "error")
+
+        else:
+            session.clear()
+            session["user_id"] = user["id"]
+
+            flash("Đăng nhập thành công", "success")
+
+            return redirect(url_for("home"))
+
+    return render_template("auth/login.html")
+
+
+
+@bp.route("/web/logout", methods=["POST"])
+def web_logout():
+    session.clear()
+
+    flash("Đã đăng xuất", "success")
+
+    return redirect(url_for("home"))
